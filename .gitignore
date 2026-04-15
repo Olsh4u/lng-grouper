@@ -1,0 +1,4 @@
+target/
+output.txt
+.idea/
+*.iml
