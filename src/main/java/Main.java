@@ -42,10 +42,15 @@ public class Main {
 
 
     /**
-     * Parses a semicolon-delimited line where each field is quoted: {@code "value"} or {@code ""}.
+     * Parses a semicolon-delimited line. Each field may be:
+     * <ul>
+     *   <li>empty — treated as an empty value</li>
+     *   <li>quoted: {@code "value"} — quotes are stripped</li>
+     *   <li>unquoted: {@code value} — used as-is</li>
+     * </ul>
      *
      * @param line raw line from the input file
-     * @return array of unquoted field values (empty string for empty fields),
+     * @return array of field values (empty string for empty fields),
      *         or {@code null} if any field has malformed quoting (e.g. {@code "abc"def"})
      */
     private static String[] parseLine(String line) {
@@ -53,14 +58,21 @@ public class Main {
         String[] result = new String[parts.length];
         for (int i = 0; i < parts.length; i++) {
             String p = parts[i];
-            if (p.length() < 2 || p.charAt(0) != '"' || p.charAt(p.length() - 1) != '"') {
-                return null;
+            if (p.isEmpty()) {
+                result[i] = "";
+                continue;
             }
-            String inner = p.substring(1, p.length() - 1);
-            if (inner.indexOf('"') >= 0) {
-                return null;
+            if (p.charAt(0) == '"') {
+                // quoted field: must be properly closed, no inner quotes
+                if (p.length() < 2 || p.charAt(p.length() - 1) != '"') return null;
+                String inner = p.substring(1, p.length() - 1);
+                if (inner.indexOf('"') >= 0) return null;
+                result[i] = inner;
+            } else if (p.indexOf('"') >= 0) {
+                return null; // unquoted field with a quote inside — malformed
+            } else {
+                result[i] = p;
             }
-            result[i] = inner;
         }
         return result;
     }
@@ -137,9 +149,9 @@ public class Main {
         String outputPath = writeResults(sorted, rows, multiGroupCount);
 
         long elapsed = System.currentTimeMillis() - startTime;
-        System.out.println("Groups with more than one element: " + multiGroupCount);
-        System.out.printf("Elapsed: %.2f sec%n", elapsed / 1000.0);
-        System.out.println("Output written to: " + outputPath);
+        System.out.println("Число групп с более чем одним элементом: " + multiGroupCount);
+        System.out.printf("Время выполнения: %.2f сек%n", elapsed / 1000.0);
+        System.out.println("Результат записи в: " + outputPath);
     }
 
     /**
